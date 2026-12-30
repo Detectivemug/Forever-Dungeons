@@ -140,7 +140,7 @@ const D = [
 
 // Raids, all level 60: name, players, zone, quests for Alliance only, Horde only, both, bosses, new in Forever, page
 const RAIDS = [
-  ['The Barrow Deeps', 10, 'Mount Hyjal', 0, 0, 4, 9, 1],
+  ['The Barrow Deeps', 10, 'Mount Hyjal', 0, 0, 4, 9, 1, 'barrow-deeps.html'],
   ['Hyjal Summit', 20, 'Mount Hyjal', 0, 0, 3, 13, 1],
   ["Onyxia's Lair", 40, 'Dustwallow Marsh', 12, 15, 2, 1, 0, 'onyxias-lair.html']
 ].map(([name, size, zone, a, h, both, bosses, fresh, url]) => ({ name, size, zone, lo: 60, hi: 60, a: a + both, h: h + both, all: a + h + both, bosses, fresh, url }));
