@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stick fighter playtest</title>
+<meta name="claude:search" content="A playtest for a chempunk stick figure fighting game. Run, jump, roll, dash, punch, kick, block, grab, throw and use special moves as one of nine fighters, such as Hush, a ninja with a laser sword, Fume, a heavy brawler in a gas mask, and Snapdragon, a botanist with a biting vine for an arm. The others are Ohm, Piston, Drip, Flashpoint, Cryo and Muzzle. Pick one of seven maps, your fighter and your opponent, then fight the computer in best of three rounds or practice. Eight-way touch joystick and buttons on a phone, keyboard on a computer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+html,body{height:100%;margin:0;background:#0b1416;color:#e8f3e0;overflow:hidden;overscroll-behavior:none;font:600 15px/1.4 "Avenir Next","Trebuchet MS",sans-serif}
+body{color-scheme:dark;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+p{position:fixed;left:0;right:0;bottom:14px;margin:0;padding:0 16px;text-align:center;pointer-events:none;text-shadow:0 1px 3px #000}
+#load{bottom:45%}
+#pick,#maps{position:fixed;inset:0;pointer-events:none}#pick[hidden],#maps[hidden]{display:none}
+#maps button{font:inherit;color:#fff;cursor:pointer;touch-action:manipulation;pointer-events:auto}#maps button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#maps h2{position:absolute;left:0;right:0;top:46px;margin:0;text-align:center;font:800 32px/1.2 "Avenir Next","Trebuchet MS",sans-serif;color:#ffd84a}
+#maps h1,#maps h2,#pick h1,#pick h2{paint-order:stroke;-webkit-text-stroke:5px #0b0f14}
+#mapList{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:var(--strip,84px);display:grid;grid-template-columns:repeat(8,minmax(0,130px));justify-content:center;gap:8px}
+#mapList button{position:relative;aspect-ratio:2;padding:0;border:3px solid #0b0f14;border-radius:8px;background:#0b0f14;overflow:hidden;font-size:15px}#mapList button[aria-pressed=true]{border-color:#ffd84a;transform:scale(1.08)}
+#mapList img{display:block;width:100%;height:100%;object-fit:cover}
+#me h2{display:flex;justify-content:space-between;align-items:center}#pick #back{height:28px;margin:-3px 0;padding:0 14px;border:2px solid rgba(255,255,255,.6);border-radius:14px;background:rgba(11,15,20,.75);font-size:14px;line-height:1;-webkit-text-stroke:0}
+
+#pick h1,#maps h1{position:absolute;left:0;right:0;top:12px;margin:0;text-align:center;font:800 24px/1.2 "Avenir Next","Trebuchet MS",sans-serif;text-shadow:0 2px 6px #000}
+#pick section{position:absolute;top:44px;width:236px;box-sizing:border-box;pointer-events:auto}
+#me{left:max(16px,env(safe-area-inset-left))}#foe{right:max(16px,env(safe-area-inset-right))}
+#pick h2{margin:0 0 5px;font-size:17px;line-height:1.3;text-shadow:0 1px 4px #000}
+.tiles{display:grid;grid-template-columns:repeat(3,auto);gap:6px 5px;margin-bottom:7px}
+#pick button{font:inherit;color:#fff;cursor:pointer;touch-action:manipulation}
+#pick .tiles button{height:29px;border:2px solid rgba(255,255,255,.5);border-radius:8px;background:rgba(11,15,20,.75);font-size:12px;padding:0 4px;white-space:nowrap}
+.kinds{position:absolute;left:50%;top:50px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}#pick .kinds button{height:36px;padding:0 11px;border:2px solid rgba(255,255,255,.5);border-radius:18px;background:rgba(11,15,20,.75);font-size:14px}#pick .kinds button[aria-pressed=true]{background:#ffd84a;border-color:#ffd84a;color:#0b0f14}
+@media(max-width:860px) and (orientation:landscape){.kinds{width:150px;flex-wrap:wrap}#pick .kinds button{flex:1 1 40%;padding:0}}
+#rematch{position:fixed;left:50%;top:56%;width:160px;height:52px;margin-left:-80px;border:3px solid #0b0f14;border-radius:26px;background:#ffd84a;color:#0b0f14;font:800 20px "Avenir Next","Trebuchet MS",sans-serif;cursor:pointer;touch-action:manipulation}#rematch[hidden]{display:none}@media(orientation:portrait){#rematch{top:36%}.kinds{top:calc(12vh + 40px)}}
+#pick .tiles button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#0b0f14}
+#pick button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.info{background:rgba(11,15,20,.75);border-radius:10px;padding:9px 12px;font-size:13px;line-height:19px}
+.info div{display:grid;grid-template-columns:66px 1fr;align-items:center}.info div:nth-child(4){margin-top:9px}
+.info i{display:flex;gap:4px}.info b{flex:1;height:8px;border-radius:2px;background:rgba(255,255,255,.2)}.info b.on{background:var(--c)}
+.info span{color:#b7c2bd}
+#pick #go,#maps #next{position:absolute;left:50%;bottom:16px;width:150px;height:54px;margin-left:-75px;border:3px solid #0b0f14;border-radius:27px;background:#ffd84a;color:#0b0f14;font-size:22px;font-weight:800;pointer-events:auto}
+@media(orientation:portrait){#pick h1,#maps h1{top:12vh}#maps h2{top:calc(12vh + 36px)}#mapList{grid-template-columns:repeat(3,1fr);bottom:auto;top:54vh;gap:10px}#maps #next{bottom:5vh!important}#pick .info{font-size:12.5px;padding:9px}#pick .info div{grid-template-columns:52px 1fr}#pick section{top:auto;bottom:calc(5vh + 64px);width:calc(50% - 22px);max-width:260px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#pick .tiles button{height:27px;font-size:min(12.5px,3.3vw);padding:0;letter-spacing:-.1px}#pick .info{line-height:18px}.tiles button:last-child{grid-column:1/-1}#pick #go{bottom:5vh}}
+[hidden]{display:none!important}
+#online{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,14,17,.72);pointer-events:auto}#online[hidden]{display:none}
+#online>div{box-sizing:border-box;width:min(400px,calc(100vw - 24px));padding:18px 20px;border:3px solid #0b0f14;border-radius:16px;background:#15262b;color:#fff;font:600 15px/1.45 "Avenir Next","Trebuchet MS",sans-serif;text-align:center}
+#online h1{margin:0 0 8px;font-size:22px;line-height:1.2}#online p{position:static;margin:0 0 12px;text-align:center;transform:none}#online p:empty{display:none}#online .row{display:flex;gap:8px;justify-content:center;margin:0 0 10px;flex-wrap:wrap}
+#online button{height:44px;padding:0 18px;border:2px solid rgba(255,255,255,.5);border-radius:22px;background:rgba(11,15,20,.75);color:#fff;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}#online button.main{border-color:#0b0f14;background:#ffd84a;color:#0b0f14}
+#online input{box-sizing:border-box;width:150px;height:44px;border:2px solid rgba(255,255,255,.5);border-radius:10px;background:#0b0f14;color:#fff;font:800 22px/1 ui-monospace,Menlo,monospace;letter-spacing:4px;text-align:center;text-transform:uppercase}
+#online .code{margin:0 0 12px;color:#d5f25a;font:800 40px/1.1 ui-monospace,Menlo,monospace;letter-spacing:8px;user-select:all;-webkit-user-select:all}#online :focus-visible{outline:3px solid #fff;outline-offset:2px}
+#friend{position:fixed;right:max(16px,env(safe-area-inset-right));top:10px;height:36px;padding:0 16px;border:2px solid #0b0f14;border-radius:18px;background:#d5f25a;color:#0b0f14;font:800 15px "Avenir Next","Trebuchet MS",sans-serif;cursor:pointer;pointer-events:auto;touch-action:manipulation}#friend[hidden]{display:none}
+.locked button{cursor:default!important}#pick #go:disabled{opacity:.6;cursor:default}
+@media(orientation:portrait){#friend{right:50%;transform:translateX(50%);top:calc(12vh - 50px)}}
+#keys{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 14px;font-size:13px;line-height:22px;bottom:10px}#keys span{white-space:nowrap}
+kbd{display:inline-block;min-width:12px;margin-right:3px;padding:0 5px;border:1px solid rgba(255,255,255,.55);border-bottom-width:3px;border-radius:5px;background:#0b0f14;color:#fff;font:700 12px/17px "Avenir Next","Trebuchet MS",sans-serif;text-align:center;text-shadow:none}
+@media(min-height:481px){#pick #go,#maps #next{bottom:52px}#mapList{--strip:126px}}
+@media(max-height:480px){#keys{gap:2px 9px;font-size:11px;bottom:3px;line-height:19px}#keys.menu{display:none}}
+@media(hover:none),(pointer:coarse){#pick #go,#maps #next{bottom:16px}#mapList{--strip:84px}body:not(.kb) #keys{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="The fight"></canvas>
+<p id="load">Loading the arena</p>
+<div id="maps" hidden><h1>Choose your map</h1><h2 aria-live="polite"></h2><div id="mapList" role="group" aria-label="Maps"></div><button id="next">Next</button></div>
+<div id="pick" hidden><h1>Choose your fighters</h1><div class="kinds" role="group" aria-label="Kind of fight"></div><section id="me"><h2>You<button id="back">Maps</button></h2><div class="tiles"></div><div class="info"></div></section><section id="foe"><h2>Opponent</h2><div class="tiles"></div><div class="info"></div></section><button id="go">Fight</button></div>
+<button id="rematch" hidden>Rematch</button>
+<p id="keys" hidden></p>
+<button id="friend" hidden>Play a friend</button>
+<div id="online" hidden role="dialog" aria-modal="true" aria-labelledby="onlineTitle"><div><h1 id="onlineTitle"></h1><p aria-live="polite"></p><div class="code" hidden></div><form class="row"><input aria-label="Room code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE"><button>Join</button></form><div class="row" id="onlineButtons"></div></div></div>
+<script src="game.js"></script>
+<script>
+{
+const cv=document.getElementById('c'),g=cv.getContext('2d'),load=document.getElementById('load');
+const W=844,FLOOR=306,R=54;
+let vw=0,vh=0,scale=1,ox=0,oy=0,home={x:0,y:0},base={x:0,y:0},knob={x:0,y:0},stick=null;
+const mk=(t,r,c)=>({t,r,c,id:null}),punch=mk('Punch',36,'#ff5fa8'),kick=mk('Kick',36,'#ffb22e'),dash=mk('Dash',30,'#4fdcff'),block=mk('Block',32,'#fff'),special=mk('Special',32,'#b07cff'),grab=mk('Grab',30,'#ff7a45'),btns=[punch,kick,block,dash,special,grab];
+const keys=new Set(),rst=()=>innerHeight>innerWidth?Math.max(80,oy-55*scale-30):24;let game=null;let touched=matchMedia('(pointer:coarse)').matches;
+// Same order as Arena in Arena.swift
+const arenas=[['Vat works','VatWorks'],['Alchemist lab','AlchemistLab'],['Undercity alley','UndercityAlley'],['Sludge works','SludgeWorks'],['Mutant greenhouse','MutantGreenhouse'],['Sunset rooftop','SunsetRooftop'],['Ink temple','InkTemple']];
+const art=arenas.map(([,file])=>{const i=new Image();i.src='data:image/svg+xml;base64,'+MAPS[file];return i}),backdrop=document.createElement('canvas');let arena=0;
+// The map is a detailed drawing, so it is painted once for this screen size and then copied each frame.
+function paintMap(){const k=scale*Math.min(devicePixelRatio||1,3);backdrop.width=Math.ceil(W*k);backdrop.height=Math.ceil(500*k);if(art[arena].complete&&art[arena].naturalWidth)backdrop.getContext('2d').drawImage(art[arena],0,0,backdrop.width,backdrop.height)}
+function layout(){
+  const d=Math.min(devicePixelRatio||1,3);vw=innerWidth;vh=innerHeight;cv.width=vw*d;cv.height=vh*d;g.setTransform(d,0,0,d,0,0);
+  const tall=vh>vw;scale=tall?vw/W:Math.min(vw/W,vh/388);ox=(vw-W*scale)/2;
+  oy=(tall?vh*.36:vh/2)-195*scale;
+  const up=tall?70:0;home={x:94,y:vh-68-up};const at=(b,x,y)=>{b.x=vw-x;b.y=vh-y-up};at(punch,56,46);at(kick,136,46);at(block,212,42);at(dash,282,40);at(special,50,118);at(grab,50,184);if(tall){at(kick,132,46);at(block,208,46);at(dash,208,122);at(special,132,122);at(grab,56,122)}
+  if(stick===null){base={...home};knob={...home}}
+  paintMap();
+}
+addEventListener('resize',layout);layout();
+addEventListener('click',e=>{if(e.detail&&e.target.closest?.('button'))document.activeElement?.blur()});
+const dist=(b,x,y)=>Math.hypot(x-b.x,y-b.y)-b.r;
+function press(id,x,y){const near=btns.reduce((a,b)=>dist(b,x,y)<dist(a,x,y)?b:a);for(const b of btns){if(b===near&&dist(b,x,y)<18){if(b.id===null)b.id=id}else if(b.id===id)b.id=null}}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch{}
+  window.focus();if(e.pointerType==='touch'){touched=true;document.body.classList.remove('kb')}
+  if(!game||choosing||net?.panel)return;
+  if(net?.match){if(Math.abs(e.clientX-vw/2)<70&&Math.abs(e.clientY-rst())<20){leaveMatch();return}}else
+  if(Math.abs(e.clientX-vw/2)<92&&Math.abs(e.clientY-rst())<20){if(e.clientX>vw/2)restart();else setChoosing(true);return}
+  if(kind===3&&Math.abs(e.clientX-vw/2)<82&&Math.abs(e.clientY-rst()-38)<18){mode=game.sf_mode();return}
+  if(e.clientX<vw/2&&!btns.some(b=>dist(b,e.clientX,e.clientY)<8)){if(stick===null){stick=e.pointerId;base={x:e.clientX,y:e.clientY};knob={...base}}}else press(e.pointerId,e.clientX,e.clientY)});
+cv.addEventListener('pointermove',e=>{const x=e.clientX,y=e.clientY;
+  if(e.pointerId===stick){const dx=x-base.x,dy=y-base.y,l=Math.hypot(dx,dy);knob={x,y};if(l>R){base.x+=dx*(l-R)/l;base.y+=dy*(l-R)/l}}
+  else if(e.buttons||e.pointerType==='touch')press(e.pointerId,x,y)});
+const up=e=>{if(e.pointerId===stick){stick=null;base={...home};knob={...home}}for(const b of btns)if(b.id===e.pointerId)b.id=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+const used=['KeyA','KeyD','KeyW','KeyS','Space','ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyJ','KeyK','KeyL','KeyU','KeyI'];
+addEventListener('keydown',e=>{if(!game||e.ctrlKey||e.metaKey||e.altKey||!onlineBox.hidden)return;if(touched||!document.body.classList.contains('kb')){touched=false;document.body.classList.add('kb')}if(net&&choosing&&(mapping&&!net.host||/^(Key[CTR])$/.test(e.code)&&!mapping||/^(Key[WS]|Arrow(Up|Down))$/.test(e.code))){return}if(mapping){if(e.repeat)return;const c=e.code;if(/^(Key[AD]|Arrow(Left|Right))$/.test(c))pickMap(arena+(/A$|Left$/.test(c)?-1:1));else if(c==='KeyR')randomMap();else if(c==='Enter'&&e.target.tagName!=='BUTTON')goTo(false);else return;e.preventDefault();return}
+  if(choosing){if(e.repeat)return;const c=e.code;if(c==='KeyC'){goTo(true);return}if(/^(Key[AD]|Arrow(Left|Right))$/.test(c)){pick(0,(chosen[0]+(/A$|Left$/.test(c)?roster.length-1:1))%roster.length)}else if(/^(Key[WS]|Arrow(Up|Down))$/.test(c)){pick(1,(chosen[1]+(/W$|Up$/.test(c)?roster.length-1:1))%roster.length)}else if(c==='KeyT'){kind=(kind+1)%4;showPicks()}else if(c==='Enter'&&e.target.tagName!=='BUTTON')setChoosing(false);else return;e.preventDefault();return}
+  if(!net&&e.code==='KeyC'&&!e.repeat){keys.clear();setChoosing(true);return}if(!net&&e.code==='KeyR'&&!e.repeat)restart();if(e.code==='Enter'&&!e.repeat&&e.target.tagName!=='BUTTON'&&game.sf_hud(6)>=8)restart();if(e.code==='KeyT'&&!e.repeat&&kind===3)mode=game.sf_mode();if(used.includes(e.code)){keys.add(e.code);e.preventDefault()}});
+addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
+const k=(...a)=>a.some(c=>keys.has(c))?1:0;
+function controls(){
+  let x=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),y=k('KeyW','ArrowUp')-k('KeyS','ArrowDown');
+  if(!x&&!y&&stick!==null){x=(knob.x-base.x)/R;y=(base.y-knob.y)/R}
+  const on=(b,...c)=>b.id!==null||k(...c)?1:0;
+  return[x,y,k('KeyW','Space','ArrowUp')|on(dash,'KeyL')*2|on(punch,'KeyJ')*4|on(kick,'KeyK')*8|on(block,'ShiftLeft','ShiftRight')*16|on(special,'KeyU')*32|on(grab,'KeyI')*64];
+}
+const hex=n=>'#'+Math.round(n).toString(16).padStart(6,'0');
+function scene(b){
+  let i=0;const n=()=>b[i++];
+  for(let L=n();L--;){
+    const px=n(),py=n(),sx=n(),sy=n(),al=n();g.save();g.translate(px,FLOOR-py);g.scale(sx,sy);
+    for(let s=n();s--;){
+      const f=n(),st=n(),w=n(),a=n();g.beginPath();
+      for(let c=n();c--;){const o=n();if(o===0)g.moveTo(n(),n());else if(o===1)g.lineTo(n(),n());else if(o===2)g.quadraticCurveTo(n(),n(),n(),n());else if(o===3)g.bezierCurveTo(n(),n(),n(),n(),n(),n());else g.closePath()}
+      if(al<=.01)continue;g.globalAlpha=al*a;
+      if(f>=0){g.fillStyle=hex(f);g.fill()}if(st>=0){g.strokeStyle=hex(st);g.lineWidth=w;g.stroke()}
+    }
+    g.restore();
+  }
+}
+let dir=-1;
+// Same as Fighter.swift
+const roster=[{name:'Hush',c:'#4fdcff',alt:'#ff5fc4',stats:[['Speed',5],['Power',2],['Reach',3]],moves:[['Special','Flash cut'],['Up','Rising arc'],['Down','Afterimage']]},
+  {name:'Fume',c:'#b9ee2f',alt:'#ff9a2e',stats:[['Speed',2],['Power',5],['Reach',2]],moves:[['Special','Barrel fist'],['Up','Gas leak'],['Down','Ground pound']]},
+  {name:'Snapdragon',c:'#ff8fc0',alt:'#b48cff',stats:[['Speed',3],['Power',3],['Reach',5]],moves:[['Special','Vine lash'],['Up','Sky bite'],['Down','Root trap']]},
+  {name:'Ohm',c:'#ffe93b',alt:'#ff7af2',stats:[['Speed',3],['Power',4],['Reach',3]],moves:[['Special','Overload'],['Up','Live wire'],['Down','Grounded']]},
+  {name:'Piston',c:'#ff9a5c',alt:'#6fb6ff',stats:[['Speed',2],['Power',5],['Reach',3]],moves:[['Special','Full stroke'],['Up','Pressure up'],['Down','Jackhammer']]},
+  {name:'Drip',c:'#ff8cc4',alt:'#5ad8ff',stats:[['Speed',3],['Power',2],['Reach',5]],moves:[['Special','Aerosol'],['Up','Tag'],['Down','Fresh coat']]},
+  {name:'Flashpoint',c:'#ffb35c',alt:'#5cd6ff',stats:[['Speed',3],['Power',3],['Reach',4]],moves:[['Special','Bad mix'],['Up','Pilot light'],['Down','Boil over']]},
+  {name:'Cryo',c:'#9fe8ff',alt:'#c79bff',stats:[['Speed',2],['Power',4],['Reach',4]],moves:[['Special','Frostbite'],['Up','Cold shell'],['Down','Deep freeze']]},
+  {name:'Muzzle',c:'#ff9b75',alt:'#8df08a',stats:[['Speed',4],['Power',4],['Reach',2]],moves:[['Special','Pounce'],['Up','Howl'],['Down','Rip and tear']]}];
+const pickBox=document.getElementById('pick'),chosen=[0,1];let choosing=true,mapping=true;
+const mapBox=document.getElementById('maps'),mapList=document.getElementById('mapList');
+[...arenas,['Random']].forEach(([n],i)=>{const b=document.createElement('button');if(art[i]){b.append(Object.assign(new Image(),{src:art[i].src,alt:n,draggable:false}));b.onclick=()=>pickMap(i)}else{b.textContent=n;b.onclick=randomMap}mapList.append(b)});
+function pickMap(i){if(net&&!net.host)return;arena=(i+arenas.length)%arenas.length;paintMap();setChoosing(true)}
+function randomMap(){pickMap(arena+1+Math.floor(Math.random()*(arenas.length-1)))}
+function goTo(map){if(net&&!net.host)return;mapping=map;setChoosing(true)}
+document.getElementById('next').onclick=()=>goTo(false);document.getElementById('back').onclick=()=>goTo(true);
+const colorOf=s=>{const f=roster[chosen[s]];return s&&chosen[0]===chosen[1]?f.alt:f.c};
+// Same order as GameMode in Match.swift
+const back=document.getElementById('back'),onlineBox=document.getElementById('online'),friendBtn=document.getElementById('friend');let net=null;
+const kinds=['Easy','Normal','Hard','Practice'],kindBox=document.querySelector('.kinds'),again=document.getElementById('rematch');let kind=1;
+kinds.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{kind=i;showPicks()};kindBox.append(b)});
+function restart(){if(net){net.ready=true;tellLobby();return}game.sf_reset()}
+again.onclick=()=>{again.blur();restart()};
+function showPicks(){kindBox.hidden=!!net;back.hidden=!!net&&!net.host;const go=document.getElementById('go');go.disabled=!!net&&net.ready;go.textContent=!net?'Fight':net.ready?'Waiting':'Ready';[...kindBox.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===kind));['me','foe'].forEach((id,s)=>{const el=document.getElementById(id),f=roster[chosen[s]];el.style.setProperty('--c',colorOf(s));
+  const t=el.querySelector('.tiles');if(!t.children.length)roster.forEach((r,i)=>{const b=document.createElement('button');b.textContent=r.name;b.onclick=()=>pick(s,i);t.append(b)});
+  [...t.children].forEach((b,i)=>{b.setAttribute('aria-pressed',i===chosen[s]);b.disabled=!!net&&(s===1||net.ready)});if(s)el.querySelector('h2').textContent=net?'Friend':'Opponent';
+  el.querySelector('.info').innerHTML=f.stats.map(([n,v])=>`<div><span>${n}</span><i>${[1,2,3,4,5].map(k=>`<b${k<=v?' class="on"':''}></b>`).join('')}</i></div>`).join('')+f.moves.map(([k,n])=>`<div><span>${k}</span>${n}</div>`).join('')})}
+// Which keys do what. On a touch screen this only appears once a real keyboard is used.
+const keyBox=document.getElementById('keys');
+function legend(){const rows=mapping?net&&!net.host?[]:[['A D','Map'],['R','Random'],['Enter','Next']]:choosing?net?[['A D','Your fighter'],['Enter','Ready']]:[['A D','Your fighter'],['W S','Opponent'],['T','Difficulty'],['C','Maps'],['Enter','Fight']]
+  :[['A D','Move'],['W','Jump'],['S','Crouch'],['S + A D','Roll'],['Shift','Block'],['S + Shift','Block low'],['J','Punch'],['K','Kick'],['L','Dash'],['I','Grab, then'],['A D','Throw or'],['J','Hit'],['U','Special'],['W + U','Up special'],['S + U','Down special'],...(net?[]:[['R',kind===3?'Reset':'Restart'],...(kind===3?[['T','Change partner']]:[]),['C','Fighters']])];
+  keyBox.className=choosing?'menu':'';keyBox.hidden=false;keyBox.innerHTML=rows.map(([k,t])=>`<span>${k.split(' ').map(c=>c==='+'?'+ ':`<kbd>${c}</kbd>`).join('')} ${t}</span>`).join('')}
+function pick(s,i){if(net){if(s||net.ready)return;net.pick=i}chosen[s]=i;setChoosing(true)}
+function setChoosing(on){choosing=on;if(!on)mapping=false;pickBox.hidden=!on||mapping;mapBox.hidden=!mapping;mapBox.querySelector('h2').textContent=arenas[arena][0];[...mapList.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===arena));stick=null;for(const b of btns)b.id=null;layout();again.hidden=true;if(on||kind===3)game.sf_pick(chosen[0],chosen[1],on?0:mode,on?1:0,arena);else if(net?.match)game.sf_net_start(chosen[0],chosen[1],arena,net.side);else game.sf_match(chosen[0],chosen[1],kind,window.seed??1+Math.floor(Math.random()*1e9),arena);showPicks();legend();friendBtn.hidden=!window.ONLINE||!on||!mapping&&!net;friendBtn.textContent=net?'Leave room':'Play a friend';if(net&&on)lobbyScreen()}
+document.getElementById('go').onclick=e=>{e.currentTarget.blur();if(net){net.ready=true;tellLobby();showPicks();return}setChoosing(false)};
+function edged(t,x,y){g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#0b0f14';g.strokeText(t,x,y);g.fillText(t,x,y)}
+const nameOf=s=>roster[chosen[s]].name+(net?s===net.side?' (you)':' (friend)':'');
+function hud(){
+  const tall=vh>vw,y=tall?rst()-46:23,l=22,w=(tall?vw/2-12:vw/2-98)-l,h=game.sf_hud(0),t=Math.max(h,game.sf_hud(1)),n=game.sf_hud(2);
+  const bar=(x,d,f,tr,c,name,won)=>{const R=(v,H,col)=>{g.fillStyle=col;g.fillRect(d>0?x:x-v,y-H/2,v,H)};g.fillStyle='rgba(11,15,20,.75)';g.fillRect((d>0?x:x-w)-3,y-9,w+6,18);R(w*tr,12,'#fff');R(w*f,12,c);
+    if(!tall){g.font='700 14px "Avenir Next","Trebuchet MS",sans-serif';const pw=g.measureText(name).width+(kind===3?12:52);g.fillStyle='rgba(11,15,20,.55)';g.fillRect(d>0?x-6:x-pw+6,y+11,pw,20)}
+    g.fillStyle='#fff';g.font='700 14px "Avenir Next","Trebuchet MS",sans-serif';g.textAlign=d>0?'left':'right';g.textBaseline='middle';g.fillText(name,x,y+21);if(kind!==3){const nw=g.measureText(name).width+16;for(let i=0;i<2;i++){g.beginPath();g.arc(x+d*(nw+i*18),y+20,6,0,7);g.fillStyle=i<won?'#ffd84a':'rgba(11,15,20,.6)';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}}};
+  bar(l,1,game.sf_hud(3),Math.max(game.sf_hud(3),game.sf_hud(4)),colorOf(0),nameOf(0),game.sf_hud(7));bar(vw-l,-1,h,t,colorOf(1),nameOf(1),game.sf_hud(8));
+  if(n){g.fillStyle='#fff';g.textAlign='left';g.font='800 26px "Avenir Next","Trebuchet MS",sans-serif';edged(n+' hits',tall?l:l+70,tall?oy+20*scale:y+62)}
+  const m=game.sf_hud(9);if(m){g.fillStyle='#fff';g.textAlign='right';g.font='800 26px "Avenir Next","Trebuchet MS",sans-serif';edged(m+' hits',tall?vw-l:vw-l-70,tall?oy+20*scale:y+62)}
+}
+const modes=['Stands','Blocks high','Blocks low','Attacks'];let mode=0;
+function pill(y,w,h,c,t,z,dx=0){g.beginPath();g.roundRect(vw/2+dx-w/2,y-h/2,w,h,h/2);g.fillStyle='rgba(11,15,20,.6)';g.fill();g.strokeStyle=c;g.lineWidth=2;g.stroke();g.textAlign='center';g.textBaseline='middle';g.font='700 '+z+'px "Avenir Next","Trebuchet MS",sans-serif';g.fillStyle='#fff';g.fillText(t,vw/2+dx,y+1)}
+function banner(){
+  const n=game.sf_hud(6),won=game.sf_hud(7),lost=game.sf_hud(8),big='"Avenir Next","Trebuchet MS",sans-serif';again.hidden=n<8||!!net?.panel;again.textContent=net?.ready?'Waiting for friend':net?.theirReady?'Friend wants a rematch':'Rematch';again.disabled=!!net?.ready;
+  const t=game.sf_hud(5);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+  const put=(s,x,y,z,c)=>{g.font='800 '+z+'px '+big;g.lineWidth=z/5;g.strokeStyle='#0b0f14';g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)};
+  put((t/60|0)+':'+String(t%60).padStart(2,'0'),vw/2,rst()+42,30,t<=10?'#ff5a4a':'#fff');
+  const s=['',won&&lost?'Final round':'Round '+game.sf_hud(10),'Fight!','Knockout!',"Time's up",'You win the round','Computer wins the round','Draw','You win!','Computer wins'][!net||!net.side?n:{5:6,6:5,8:9,9:8}[n]??n]?.replace('Computer',net?'Friend':'Computer');const mine=net?.side?n===6||n===9:n===5||n===8;
+  if(s)put(s,vw/2,vh>vw?oy+90*scale:vh*.4,Math.min(s.length>14?34:48,vw/(s.length*.62)),mine?'#d5f25a':'#fff');
+}
+function pills(){if(net){pill(rst(),124,34,'rgba(255,255,255,.6)','Leave match',14);return}if(kind===3)pill(rst()+38,156,30,'rgba(185,238,47,.8)',roster[chosen[1]].name+': '+modes[mode],13);pill(rst(),84,34,'rgba(255,255,255,.6)','Fighters',14,-46);pill(rst(),84,34,'rgba(255,255,255,.6)',kind===3?'Reset':'Restart',14,46)}
+function pad(){
+  const ring=(x,y,r,fill,line,w)=>{g.beginPath();g.arc(x,y,r,0,7);if(fill){g.fillStyle=fill;g.fill()}if(line){g.strokeStyle=line;g.lineWidth=w;g.stroke()}};
+  ring(base.x,base.y,R,'rgba(11,15,20,.35)','rgba(255,255,255,.55)',2.5);const d=stick===null?-1:dir,at=(i,r)=>[base.x+Math.cos(i*Math.PI/4)*r,base.y-Math.sin(i*Math.PI/4)*r];
+  for(let i=0;i<8;i++)ring(...at(i,44),4,i===d?'#d5f25a':'rgba(255,255,255,.4)');
+  ring(...(d<0?[base.x,base.y]:at(d,40)),25,'rgba(255,255,255,.75)');
+  g.textAlign='center';g.textBaseline='middle';g.font='700 16px "Avenir Next","Trebuchet MS",sans-serif';
+  for(const b of btns){g.font='700 '+(b.t.length>6?14:16)+'px "Avenir Next","Trebuchet MS",sans-serif';const on=b.id!==null;g.globalAlpha=on?1:.8;ring(b.x,b.y,b.r*(on?.92:1),'rgba(11,15,20,.7)',b.c,3);g.fillStyle='#fff';g.fillText(b.t,b.x,b.y+1);g.globalAlpha=1}
+}
+// MARK: Playing a friend. The server only passes messages between the two people in a room; both browsers run the whole fight.
+const say=onlineBox.querySelector('p'),codeBox=onlineBox.querySelector('.code'),form=onlineBox.querySelector('form'),field=form.querySelector('input'),row=document.getElementById('onlineButtons');
+function panel(title,text,buttons=[],{code='',join=false}={}){if(net)net.panel=true;onlineBox.hidden=false;onlineBox.querySelector('h1').textContent=title;say.textContent=text;codeBox.hidden=!code;codeBox.textContent=code;form.hidden=!join;form.style.display=join?'':'none';
+  row.replaceChildren(...buttons.map(([t,f,main])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.className=main?'main':'';b.onclick=()=>f(b);return b}));keys.clear();stick=null;for(const b of btns)b.id=null}
+function closePanel(){onlineBox.hidden=true;if(net)net.panel=false;window.focus()}
+function startOnline(){const code=new URLSearchParams(location.search).get('room');if(code)connect({t:'join',code})}
+friendBtn.onclick=e=>{e.currentTarget.blur();if(net)return quit();panel('Play a friend','Make a room and send your friend the code, or type the code they sent you.',[['Make a room',()=>connect({t:'make'}),true],['Cancel',closePanel]],{join:true})};
+form.onsubmit=e=>{e.preventDefault();const code=field.value.trim().toUpperCase();if(code)connect({t:'join',code})};
+function quit(title,text){const n=net;net=null;if(n){n.over=true;clearTimeout(n.retry);try{n.ws?.send('{"t":"bye"}')}catch{}n.ws?.close()}history.replaceState(null,'',location.pathname);if(title)panel(title,text,[['OK',closePanel,true]]);else closePanel();document.getElementById('next').hidden=false;mapping=true;setChoosing(true)}
+function connect(first){
+  net={first,panel:true,pick:chosen[0],ready:false,theirPick:1,theirReady:false,here:false,mine:[],id:0,left:0,tries:0};
+  panel('Play a friend','Connecting to the server',[['Cancel',()=>quit()]]);open()}
+function open(){
+  const n=net,ws=n.ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/play');
+  ws.onopen=()=>{n.tries=0;ws.send(JSON.stringify(n.token?{t:'back',code:n.code,token:n.token}:n.first))};
+  ws.onmessage=e=>{if(net===n&&n.ws===ws)hear(JSON.parse(e.data))};
+  ws.onclose=()=>{if(net!==n||n.over||n.ws!==ws)return;n.here=false;if(!n.token&&n.tries>2||n.tries>14)return quit('Disconnected','The server could not be reached. Check your connection and try again.');
+    n.tries++;panel('Reconnecting','Your connection dropped. Trying again.',[['Leave',()=>quit()]]);n.retry=setTimeout(()=>net===n&&open(),Math.min(4000,300*n.tries))}}
+const send=m=>{if(net?.ws?.readyState===1)net.ws.send(JSON.stringify(m))},toFriend=m=>{if(net?.here)send(m)};
+function tellLobby(){toFriend({t:'lobby',pick:net.pick,ready:net.ready,map:arena,mapping,left:net.left});begin()}
+const mayBegin=()=>net.host&&net.ready&&net.theirReady&&net.here&&!(net.match&&game.sf_hud(6)<8);
+function begin(){if(!mayBegin())return;const id=net.id+1,m={t:'start',id,map:arena,a:net.pick,b:net.theirPick};toFriend(m);net.last=m;startMatch(m)}
+function startMatch(m){Object.assign(net,{match:true,id:m.id,mine:[0,0],sentTo:2,ready:false,theirReady:false,theirLead:0,theirCheck:null,time:0,quiet:0,bad:false});checks.clear();arena=m.map;paintMap();chosen[0]=m.a;chosen[1]=m.b;kind=1;closePanel();setChoosing(false)}
+function lobby(){net.match=false;net.ready=net.theirReady=false;net.left=net.id;chosen[0]=net.pick;chosen[1]=net.theirPick;mapping=false;closePanel();setChoosing(true)}
+function leaveMatch(){lobby()}
+// Runs whenever a menu is shown during an online game
+function lobbyScreen(){const next=document.getElementById('next');next.hidden=!net.host;if(!net.host&&mapping)mapBox.querySelector('h2').textContent=arenas[arena][0]+': your friend is choosing';tellLobby()}
+function hear(m){const n=net;
+  if(m.t==='room'){n.code=m.code;n.token=m.token;n.side=m.side;n.host=m.side===0;history.replaceState(null,'','?room='+m.code)
+    if(n.host&&!n.here&&!n.id)waiting();return}
+  if(m.t==='no')return quit("Couldn't join",m.why);
+  if(m.t==='here'){n.here=m.on;
+    if(!m.on){if(n.met)panel('Waiting for your friend','Their connection dropped. The fight picks up where it was if they come back.',[['Leave',()=>quit()]]);return}
+    if(!n.met){n.met=true;chosen[0]=n.pick;chosen[1]=n.theirPick;mapping=true;closePanel();setChoosing(true)}else{closePanel();if(!n.match)setChoosing(true)}
+    toFriend({t:'sync',id:n.match?n.id:0,left:n.left,got:n.match?game.sf_net_info(1):0});tellLobby();return}
+  if(m.t==='gone')return quit('Your friend left','The room is closed. Make a new one to play again.');
+  if(m.t==='sync'){ // sent by each side after either one reconnects
+    if(n.match&&m.id===n.id){n.sentTo=Math.min(n.sentTo,m.got);flush()}else if(n.match&&(m.left>=n.id))lobby();else if(n.match&&n.host)toFriend(n.last);return}
+  if(m.t==='lobby'){n.theirPick=m.pick;n.theirReady=m.ready;if(m.left>=n.id&&n.match&&n.id)lobby();
+    if(!n.host&&!n.match){arena=m.map;paintMap();mapping=m.mapping}
+    if(!n.match){chosen[1]=m.pick;const r=n.quietLobby;n.quietLobby=true;if(!r){refresh();n.quietLobby=false}}begin();return}
+  if(m.t==='start'){if(!n.host&&m.id>n.id)startMatch(m);return}
+  if(m.t==='in'&&n.match&&m.id===n.id){n.quiet=0;m.v.forEach((v,i)=>game.sf_net_receive(m.f+i,v));n.theirLead=m.lead;if(m.c)n.theirCheck=m.c;compare()}}
+// Redraws the menus from the friend's choices without sending ours back
+function refresh(){const h=net.here;net.here=false;setChoosing(true);net.here=h}
+function waiting(){const link=location.origin+location.pathname+'?room='+net.code;panel('Your room is ready','Send your friend this code or the link. Keep this page open.',[[navigator.share&&touched?'Share link':'Copy link',async b=>{try{if(navigator.share&&touched)await navigator.share({url:link});else{await navigator.clipboard.writeText(link);b.textContent='Copied'}}catch{say.textContent=link}},true],['Cancel',()=>quit()]],{code:net.code})}
+// Both sides now and then compare a number that describes the whole fight
+const checks=new Map();
+function compare(){const n=net,f=game.sf_net_info(2);if(f)checks.set(f,game.sf_net_info(3));const c=n.theirCheck;if(c&&checks.has(c[0])&&checks.get(c[0])!==c[1]&&!n.bad){n.bad=true;console.error('The two sides disagree at frame '+c[0])}}
+function flush(){const n=net;if(!n.here||n.sentTo>=n.mine.length)return;const at=game.sf_net_info(0),f=n.sentTo;let v=n.mine.slice(f,f+600);send({t:'in',id:n.id,f,v,lead:at-game.sf_net_info(1),c:[game.sf_net_info(2),game.sf_net_info(3)]});n.sentTo=f+v.length}
+// Exactly 60 frames a second on every screen. If this side is running ahead of the friend's, it drops a frame now and then so neither has to guess more.
+function netFrame(dt){const n=net;n.time=Math.min(n.time+dt,.1);
+  while(n.time>=1/60-1e-6){n.time-=1/60;n.count=(n.count||0)+1;
+    if(n.count%12===0&&(game.sf_net_info(0)-game.sf_net_info(1)-n.theirLead)/2>=1)continue;
+    const v=n.panel?(n.here?game.sf_net_step(0,0,0):-1):game.sf_net_step(...controls());
+    if(v>=0){n.mine.push(v);n.quiet=0}else n.quiet++}
+  compare();while(n.sentTo<n.mine.length&&n.here){const was=n.sentTo;flush();if(n.sentTo===was)break}}
+function netNotice(){if(net?.match&&net.quiet>45&&!net.panel){g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='800 22px "Avenir Next","Trebuchet MS",sans-serif';edged('Waiting for your friend',vw/2,vh>vw?oy+150*scale:vh*.52)}}
+(async()=>{try{
+  await Promise.all(art.map(i=>i.decode()));
+  const raw=Uint8Array.from(atob(GAME),c=>c.charCodeAt(0));
+  const bytes=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  let mem;const mod=await WebAssembly.compile(bytes),wasi={};
+  for(const m of WebAssembly.Module.imports(mod))wasi[m.name]=()=>8;
+  Object.assign(wasi,{
+    random_get:(p,l)=>{crypto.getRandomValues(new Uint8Array(mem.buffer,p,l));return 0},
+    environ_sizes_get:(a,b)=>{const v=new DataView(mem.buffer);v.setUint32(a,0,true);v.setUint32(b,0,true);return 0},environ_get:()=>0,
+    args_sizes_get:(a,b)=>{const v=new DataView(mem.buffer);v.setUint32(a,0,true);v.setUint32(b,0,true);return 0},args_get:()=>0,
+    proc_exit:c=>{throw Error('The game stopped ('+c+')')}});
+  const imports={};for(const m of WebAssembly.Module.imports(mod))(imports[m.module]??={})[m.name]=wasi[m.name];
+  const x=(await WebAssembly.instantiate(mod,imports)).exports;mem=x.memory;x._initialize?.();game=x;setChoosing(true);window.focus();if(window.ONLINE)startOnline();
+  const ptr=x.sf_buffer();load.remove();let last=0;
+  g.lineCap=g.lineJoin='round';
+  const frame=(dt)=>{if(net?.match&&!choosing)netFrame(dt);else x.sf_advance(dt,...(choosing||net?.match?[0,0,0]:controls()));dir=x.sf_stick();const n=x.sf_draw(),buf=new Float32Array(mem.buffer,ptr,n);
+    g.fillStyle='#0b1416';g.fillRect(0,0,vw,vh);g.save();g.lineCap=g.lineJoin='round';g.translate(ox,oy);g.scale(scale,scale);g.drawImage(backdrop,0,-55,W,500);if(!mapping)scene(buf);g.restore();if(choosing)return;hud();pills();if(touched)pad();if(kind!==3)banner();if(net)netNotice()};
+  window.playtest={frame,start(a,b,m=0,map=arena){arena=map;paintMap();chosen[0]=a;chosen[1]=b;mode=m;kind=3;setChoosing(false)},match(a,b,l=1,map=arena){arena=map;paintMap();chosen[0]=a;chosen[1]=b;kind=l;setChoosing(false)},hud:i=>x.sf_hud(i),net:()=>net&&{side:net.side,id:net.id,match:!!net.match,panel:net.panel,bad:!!net.bad,info:[0,1,2,3,4,5].map(i=>x.sf_net_info(i))},checks};
+  if(!window.manual)requestAnimationFrame(function tick(t){frame(last?Math.min((t-last)/1000,.1):0);last=t;requestAnimationFrame(tick)});
+}catch(e){load.textContent='The playtest could not start: '+e.message}})();
+}
+</script>
+</body>
+</html>

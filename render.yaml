@@ -1,0 +1,13 @@
+# Lets Render.com run the online version straight from this repository
+services:
+  - type: web
+    name: stick-fighter
+    runtime: node
+    plan: free
+    rootDir: Online
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: BEHIND_PROXY
+        value: "1"
